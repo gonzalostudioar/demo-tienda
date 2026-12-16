@@ -1,0 +1,194 @@
+---
+/**
+ * Carrito lateral. <dialog> nativo abierto con showModal(): fondo inerte, foco atrapado y Escape.
+ * Al cerrar devuelve el foco al elemento que lo abrió. Los cambios se anuncian en la región aria-live del layout.
+ */
+import Icon from './Icon.astro';
+import { site } from '../config/site';
+import { money } from '../lib/format';
+const free = site.shop.freeShippingFrom;
+---
+<dialog id="cart-drawer" class="drawer" aria-labelledby="cart-title" data-free={free} data-ship={site.shop.shippingCost}>
+  <div class="drawer-panel">
+    <header class="drawer-head">
+      <h2 id="cart-title" tabindex="-1">Tu carrito <span class="drawer-count" data-cart-count-label></span></h2>
+      <button type="button" class="icon-btn" data-cart-close aria-label="Cerrar carrito"><Icon name="close" size={22} /></button>
+    </header>
+    <div class="ship" data-ship>
+      <p class="ship-msg" data-ship-msg>Envío gratis desde {money(free)}</p>
+      <div class="ship-bar" role="progressbar" aria-label="Progreso hacia el envío gratis" aria-valuemin="0" aria-valuemax={free} aria-valuenow="0" data-ship-bar><span></span></div>
+    </div>
+    <div class="drawer-body">
+      <ul class="lines" data-lines></ul>
+      <div class="empty" data-empty hidden>
+        <p class="display empty-title">Todavía nada por acá.</p>
+        <p class="muted">Arrancá por los más pedidos o mirá lo nuevo del drop.</p>
+        <a class="btn btn--block" href="/tienda">Ver la tienda <Icon name="arrow" size={18} /></a>
+      </div>
+    </div>
+    <footer class="drawer-foot" data-foot>
+      <dl class="totals">
+        <div><dt>Subtotal</dt><dd data-subtotal>$0</dd></div>
+        <div><dt>Envío</dt><dd data-shipping>—</dd></div>
+      </dl>
+      <p class="foot-note mono">{site.shop.installments} cuotas sin interés · Cambios en {site.shop.returnsDays} días</p>
+      <a class="btn btn--volt btn--block" href="/carrito">Finalizar compra <Icon name="arrow" size={18} /></a>
+      <button type="button" class="btn btn--ghost btn--block" data-cart-close>Seguir comprando</button>
+    </footer>
+  </div>
+</dialog>
+
+<script>
+  import { read, setQty, remove, subtotal, count, onChange, announce, MAX_QTY, type Line } from '../scripts/cart';
+  import { money } from '../lib/format';
+
+  const dlg = document.getElementById('cart-drawer') as HTMLDialogElement;
+  const free = Number(dlg.dataset.free);
+  const SHIP = Number(dlg.dataset.ship);
+  const $ = <T extends Element>(s: string) => dlg.querySelector(s) as T;
+  const list = $<HTMLUListElement>('[data-lines]');
+  const empty = $<HTMLElement>('[data-empty]');
+  const foot = $<HTMLElement>('[data-foot]');
+  let opener: HTMLElement | null = null;
+
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+  function lineHTML(l: Line) {
+    const meta = [l.color, l.size && `Talle ${l.size}`].filter(Boolean).join(' · ');
+    return `<li class="line" data-key="${esc(l.key)}">
+      <a class="line-img" href="${esc(l.href)}" tabindex="-1" aria-hidden="true"><img src="${esc(l.img)}" alt="" width="96" height="120" loading="lazy"></a>
+      <div class="line-info">
+        <a class="line-name" href="${esc(l.href)}">${esc(l.name)}</a>
+        ${meta ? `<p class="line-meta">${esc(meta)}</p>` : ''}
+        <div class="line-row">
+          <div class="qty" role="group" aria-label="Cantidad de ${esc(l.name)}">
+            <button type="button" data-act="dec" aria-label="Restar uno">−</button>
+            <span class="qty-n" aria-live="off">${l.qty}</span>
+            <button type="button" data-act="inc" aria-label="Sumar uno" ${l.qty >= MAX_QTY ? 'disabled' : ''}>+</button>
+          </div>
+          <p class="line-price">${money(l.price * l.qty)}</p>
+        </div>
+        <button type="button" class="line-rm" data-act="rm">Quitar<span class="sr-only"> ${esc(l.name)}</span></button>
+      </div>
+    </li>`;
+  }
+
+  function render(lines: Line[] = read()) {
+    const n = count(lines);
+    const sub = subtotal(lines);
+    document.querySelectorAll('[data-cart-count]').forEach((el) => { el.textContent = String(n); el.classList.toggle('has', n > 0); });
+    $('[data-cart-count-label]').textContent = n ? `(${n})` : '';
+    list.innerHTML = lines.map(lineHTML).join('');
+    empty.hidden = lines.length > 0;
+    foot.hidden = lines.length === 0;
+    $('[data-subtotal]').textContent = money(sub);
+    $('[data-shipping]').textContent = sub >= free ? 'Gratis' : money(SHIP);
+    const bar = $<HTMLElement>('[data-ship-bar]');
+    bar.setAttribute('aria-valuenow', String(Math.min(sub, free)));
+    bar.style.setProperty('--p', String(Math.min(1, sub / free)));
+    bar.classList.toggle('done', sub >= free);
+    $('[data-ship-msg]').innerHTML = sub >= free
+      ? '<strong>¡Tenés envío gratis!</strong> Lo despachamos en 48 h hábiles.'
+      : sub === 0 ? `Envío gratis desde <strong>${money(free)}</strong>` : `Te faltan <strong>${money(free - sub)}</strong> para el envío gratis.`;
+  }
+
+  function open(from?: HTMLElement | null) {
+    opener = from ?? (document.activeElement as HTMLElement | null);
+    render();
+    if (dlg.open) return;
+    dlg.showModal();
+    document.documentElement.classList.add('drawer-open');
+    requestAnimationFrame(() => dlg.classList.add('is-open'));
+    ($('[data-cart-close]') as HTMLElement).focus();
+  }
+  function close() {
+    if (!dlg.open) return;
+    dlg.classList.remove('is-open');
+    const done = () => { dlg.close(); document.documentElement.classList.remove('drawer-open'); opener?.focus?.(); };
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) done(); else setTimeout(done, 260);
+  }
+
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) { close(); return; }
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-cart-close]');
+    if (t) close();
+  });
+  list.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-act]');
+    if (!btn) return;
+    const li = btn.closest<HTMLElement>('.line')!;
+    const key = li.dataset.key!;
+    const line = read().find((l) => l.key === key);
+    if (!line) return;
+    const act = btn.dataset.act;
+    if (act === 'rm' || (act === 'dec' && line.qty === 1)) {
+      remove(key);
+      announce(`Quitaste ${line.name} del carrito.`);
+      ($('#cart-title') as HTMLElement).focus();
+      return;
+    }
+    const q = act === 'inc' ? line.qty + 1 : line.qty - 1;
+    setQty(key, q);
+    announce(`${line.name}: cantidad ${q}.`);
+    // tras re-renderizar, devolvemos el foco al mismo botón de la línea
+    list.querySelector<HTMLElement>(`.line[data-key="${CSS.escape(key)}"] [data-act="${act}"]`)?.focus();
+  });
+
+  document.addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-cart-open]');
+    if (!t) return;
+    e.preventDefault();
+    open(t);
+  });
+  window.addEventListener('cart:open', (e) => open((e as CustomEvent).detail?.opener));
+  onChange((lines) => render(lines));
+  render();
+</script>
+
+<style>
+  .drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(440px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; padding: 0; border: 0; background: #fff; color: var(--ink); transform: translateX(100%); transition: transform .26s cubic-bezier(.2,.7,.2,1); }
+  .drawer.is-open { transform: none; }
+  .drawer::backdrop { background: rgb(12 12 12 / .55); }
+  .drawer-panel { display: flex; flex-direction: column; height: 100%; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem .75rem .75rem 1.25rem; border-bottom: 2px solid var(--ink); }
+  .drawer-head h2 { font: 900 1.25rem/1 var(--font-display); font-stretch: 125%; text-transform: uppercase; }
+  .drawer-head h2:focus { outline: none; }
+  .drawer-head h2:focus-visible { outline: 3px solid var(--ink); }
+  .icon-btn { width: 48px; height: 48px; display: grid; place-items: center; background: none; border: 0; color: inherit; }
+  .icon-btn:hover { background: var(--fog); }
+  .ship { padding: 1rem 1.25rem; background: var(--fog); }
+  .ship-msg { font-size: .875rem; margin-bottom: .6rem; }
+  .ship-bar { height: 8px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--ink); position: relative; overflow: hidden; }
+  .ship-bar span { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: var(--ink); transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+  .ship-bar.done span { background: var(--volt); box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .drawer-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+  .lines { list-style: none; margin: 0; padding: 0 1.25rem; }
+  :global(.line) { display: grid; grid-template-columns: 84px 1fr; gap: 1rem; padding: 1.1rem 0; border-bottom: 1px solid var(--c-line); }
+  :global(.line-img) { display: block; aspect-ratio: 4 / 5; background: var(--fog); }
+  :global(.line-img img) { width: 100%; height: 100%; object-fit: cover; }
+  :global(.line-info) { display: grid; gap: .3rem; align-content: start; }
+  :global(.line-name) { font: 800 .9rem/1.2 var(--font-display); font-stretch: 110%; text-transform: uppercase; text-decoration: none; }
+  :global(.line-name:hover) { text-decoration: underline; }
+  :global(.line-meta) { font: 500 .72rem/1.3 var(--font-mono); color: var(--muted); text-transform: uppercase; }
+  :global(.line-row) { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .35rem; }
+  :global(.line-price) { font-weight: 700; font-variant-numeric: tabular-nums; }
+  :global(.qty) { display: inline-flex; align-items: center; border: 2px solid var(--ink); }
+  :global(.qty button) { width: 44px; height: 44px; background: none; border: 0; font-size: 1.15rem; font-weight: 700; color: inherit; }
+  :global(.qty button:hover:not(:disabled)) { background: var(--volt); }
+  :global(.qty button:disabled) { color: #9a9a9a; cursor: not-allowed; }
+  :global(.qty-n) { min-width: 2ch; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  :global(.line-rm) { justify-self: start; min-height: 44px; padding: 0; background: none; border: 0; font: 500 .72rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: .04em; text-decoration: underline; text-underline-offset: 3px; color: var(--muted); }
+  :global(.line-rm:hover) { color: var(--ink); }
+  .empty { padding: 2.5rem 1.25rem; display: grid; gap: 1rem; }
+  .empty-title { font-size: 1.9rem; }
+  .drawer-foot { padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); border-top: 2px solid var(--ink); display: grid; gap: .6rem; }
+  .totals { margin: 0; display: grid; gap: .25rem; }
+  .totals div { display: flex; justify-content: space-between; }
+  .totals dt { font-size: .9rem; color: var(--muted); }
+  .totals dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .totals div:first-child dd { font-size: 1.15rem; }
+  .foot-note { color: var(--muted); font-size: .68rem; margin-bottom: .25rem; }
+  :global(html.drawer-open) { overflow: hidden; }
+</style>

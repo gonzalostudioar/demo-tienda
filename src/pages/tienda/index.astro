@@ -1,0 +1,289 @@
+---
+import Shop from '../../layouts/Shop.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import Icon from '../../components/Icon.astro';
+import { productos, categorias, type Producto } from '../../data/productos';
+import { money } from '../../lib/format';
+
+/** Familias de color para filtrar (el catálogo tiene nombres comerciales: "Bordó", "Azul marino"...) */
+const familias: Record<string, { label: string; hex: string }> = {
+  blanco: { label: 'Blanco', hex: '#f4f4f2' },
+  negro: { label: 'Negro', hex: '#111111' },
+  arena: { label: 'Arena', hex: '#d8b48c' },
+  marron: { label: 'Marrón', hex: '#6b3b2a' },
+  rojo: { label: 'Bordó', hex: '#5a1f28' },
+  azul: { label: 'Azul', hex: '#24345a' },
+  verde: { label: 'Verde', hex: '#4f5a3f' },
+  amarillo: { label: 'Amarillo', hex: '#d9a92b' },
+  multi: { label: 'Multicolor', hex: 'conic-gradient(#a24fc0 0 33%, #f2d03b 0 66%, #9aa0a6 0)' },
+};
+const familia: Record<string, string> = {
+  Arena: 'arena', Blanco: 'blanco', Negro: 'negro', Hueso: 'blanco', 'Marrón': 'marron', Suela: 'marron', Habano: 'marron', 'Bordó': 'rojo',
+  Azul: 'azul', 'Verde noche': 'verde', Oliva: 'verde', Mostaza: 'amarillo', 'Limón': 'amarillo', 'Mix color': 'multi', Multicolor: 'multi',
+};
+const fams = (p: Producto) => [...new Set(p.colors.map((c) => familia[c.name] ?? 'multi'))];
+const avail = (p: Producto) => (p.inStock ? p.sizes.filter((s) => !p.soldOutSizes?.includes(s)) : []);
+const talles = { Calzado: ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45'], Ropa: ['S', 'M', 'L', 'XL'] };
+const rangos = [
+  { v: '', label: 'Todos los precios' },
+  { v: '0-80000', label: `Hasta ${money(80000)}` },
+  { v: '80000-120000', label: `${money(80000)} a ${money(120000)}` },
+  { v: '120000-', label: `Más de ${money(120000)}` },
+];
+const list = [...productos].sort((a, b) => a.rank - b.rank);
+---
+<Shop title="Tienda" description="Calzado urbano, botitas, indumentaria y accesorios Cordón. Filtrá por talle, color y precio. 6 cuotas sin interés y envío gratis desde $150.000.">
+  <script is:inline slot="head">document.documentElement.classList.add('js')</script>
+  <section class="shop container" aria-labelledby="shop-title">
+    <header class="shop-head">
+      <p class="eyebrow"><a href="/">Inicio</a> / Tienda</p>
+      <h1 id="shop-title" class="display h-lg" data-title data-labels={JSON.stringify(Object.fromEntries(Object.entries(categorias).map(([k, c]) => [k, c.label])))}>Toda la tienda</h1>
+    </header>
+
+    <form class="filters" id="filtros" action="/tienda" method="get" data-filters>
+      <fieldset class="cats">
+        <legend class="sr-only">Categoría</legend>
+        <label class="tab"><input type="radio" name="cat" value="" checked /><span>Todo</span></label>
+        {Object.entries(categorias).map(([k, c]) => (
+          <label class="tab"><input type="radio" name="cat" value={k} /><span>{c.short}</span></label>
+        ))}
+      </fieldset>
+
+      <div class="toolbar">
+        <button type="button" class="btn btn--ghost filter-toggle" aria-expanded="false" aria-controls="filter-panel" data-toggle>
+          <Icon name="filter" size={18} /> Filtros <span class="fcount" data-fcount></span>
+        </button>
+        <p class="count mono" data-count role="status" aria-live="polite">{list.length} productos</p>
+        <label class="sort">
+          <span class="mono">Ordenar</span>
+          <select name="orden" data-sort aria-label="Ordenar productos">
+            <option value="">Destacados</option>
+            <option value="nuevos">Novedades</option>
+            <option value="precio-asc">Menor precio</option>
+            <option value="precio-desc">Mayor precio</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="panel" id="filter-panel" data-panel>
+        <fieldset class="group">
+          <legend>Precio</legend>
+          {rangos.map((r, i) => (
+            <label class="opt"><input type="radio" name="precio" value={r.v} checked={i === 0} /><span>{r.label}</span></label>
+          ))}
+          <label class="opt opt--sale"><input type="checkbox" name="ofertas" value="1" /><span>Solo ofertas</span></label>
+        </fieldset>
+        {Object.entries(talles).map(([g, ts]) => (
+          <fieldset class="group">
+            <legend>Talle · {g}</legend>
+            <div class="chips">
+              {ts.map((t) => <label class="chip"><input type="checkbox" name="talle" value={t} /><span>{t}</span></label>)}
+            </div>
+          </fieldset>
+        ))}
+        <fieldset class="group">
+          <legend>Color</legend>
+          <div class="swatches">
+            {Object.entries(familias).map(([k, f]) => (
+              <label class="sw"><input type="checkbox" name="color" value={k} /><i style={`--sw:${f.hex}`} aria-hidden="true"></i><span>{f.label}</span></label>
+            ))}
+          </div>
+        </fieldset>
+        <div class="panel-actions">
+          <button type="button" class="btn btn--ghost" data-clear>Limpiar filtros</button>
+          <button type="button" class="btn panel-done" data-done>Ver resultados</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="results">
+      <ul class="pgrid" data-grid>
+        {list.map((p) => (
+          <li
+            data-item
+            data-cat={p.category}
+            data-price={p.price}
+            data-added={p.added}
+            data-rank={p.rank}
+            data-sale={p.compareAt ? '1' : ''}
+            data-sizes={`|${avail(p).join('|')}|`}
+            data-colors={`|${fams(p).join('|')}|`}
+          >
+            <ProductCard p={p} headingLevel="h2" />
+          </li>
+        ))}
+      </ul>
+      <div class="empty" data-empty hidden>
+        <p class="display h-md">Nada con esos filtros.</p>
+        <p class="muted">Probá sacando un talle o un color. Si buscás algo puntual, escribinos y te decimos cuándo entra.</p>
+        <button type="button" class="btn" data-clear>Limpiar filtros</button>
+      </div>
+    </div>
+  </section>
+</Shop>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-filters]')!;
+  const grid = document.querySelector<HTMLUListElement>('[data-grid]')!;
+  const items = [...grid.querySelectorAll<HTMLLIElement>('[data-item]')];
+  const countEl = document.querySelector<HTMLElement>('[data-count]')!;
+  const fcount = document.querySelector<HTMLElement>('[data-fcount]')!;
+  const empty = document.querySelector<HTMLElement>('[data-empty]')!;
+  const title = document.querySelector<HTMLElement>('[data-title]')!;
+  const toggle = document.querySelector<HTMLButtonElement>('[data-toggle]')!;
+  const panel = document.querySelector<HTMLElement>('[data-panel]')!;
+  const total = items.length;
+
+  const getAll = (n: string) => [...form.querySelectorAll<HTMLInputElement>(`input[name="${n}"]:checked`)].map((i) => i.value).filter(Boolean);
+  const getOne = (n: string) => (form.querySelector<HTMLInputElement>(`input[name="${n}"]:checked`)?.value ?? '');
+
+  function state() {
+    return {
+      cat: getOne('cat'),
+      precio: getOne('precio'),
+      ofertas: getAll('ofertas').length > 0,
+      talle: getAll('talle'),
+      color: getAll('color'),
+      orden: (form.elements.namedItem('orden') as HTMLSelectElement).value,
+    };
+  }
+
+  function fromURL() {
+    const q = new URLSearchParams(location.search);
+    const set = (name: string, values: string[]) =>
+      form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((i) => {
+        i.checked = i.type === 'radio' ? i.value === (values[0] ?? '') : values.includes(i.value);
+      });
+    set('cat', [q.get('cat') ?? '']);
+    set('precio', [q.get('precio') ?? '']);
+    set('ofertas', q.get('ofertas') ? ['1'] : []);
+    set('talle', (q.get('talle') ?? '').split(',').filter(Boolean));
+    set('color', (q.get('color') ?? '').split(',').filter(Boolean));
+    const sel = form.elements.namedItem('orden') as HTMLSelectElement;
+    sel.value = [...sel.options].some((o) => o.value === q.get('orden')) ? (q.get('orden') as string) : '';
+  }
+
+  function apply(updateURL = true) {
+    const s = state();
+    const [min, max] = s.precio ? s.precio.split('-').map((x) => (x ? Number(x) : NaN)) : [NaN, NaN];
+    let shown = 0;
+    items.forEach((li) => {
+      const d = li.dataset;
+      const price = Number(d.price);
+      const ok =
+        (!s.cat || d.cat === s.cat) &&
+        (!s.ofertas || d.sale === '1') &&
+        (isNaN(min) || price >= min) &&
+        (isNaN(max) || price <= max) &&
+        (!s.talle.length || s.talle.some((t) => d.sizes!.includes(`|${t}|`))) &&
+        (!s.color.length || s.color.some((c) => d.colors!.includes(`|${c}|`)));
+      li.hidden = !ok;
+      if (ok) shown++;
+    });
+    const sorted = [...items].sort((a, b) => {
+      const A = a.dataset, B = b.dataset;
+      if (s.orden === 'precio-asc') return Number(A.price) - Number(B.price);
+      if (s.orden === 'precio-desc') return Number(B.price) - Number(A.price);
+      if (s.orden === 'nuevos') return B.added!.localeCompare(A.added!);
+      return Number(A.rank) - Number(B.rank);
+    });
+    sorted.forEach((li) => grid.appendChild(li));
+    empty.hidden = shown > 0;
+    countEl.textContent = shown === total ? `${total} productos` : `${shown} de ${total} productos`;
+    const n = (s.precio ? 1 : 0) + (s.ofertas ? 1 : 0) + s.talle.length + s.color.length;
+    fcount.textContent = n ? `(${n})` : '';
+    title.textContent = s.ofertas && !s.cat ? 'Ofertas' : s.cat ? (JSON.parse(title.dataset.labels!) as Record<string,string>)[s.cat] : s.orden === 'nuevos' ? 'Novedades' : 'Toda la tienda';
+    if (updateURL) {
+      const q = new URLSearchParams();
+      if (s.cat) q.set('cat', s.cat);
+      if (s.precio) q.set('precio', s.precio);
+      if (s.ofertas) q.set('ofertas', '1');
+      if (s.talle.length) q.set('talle', s.talle.join(','));
+      if (s.color.length) q.set('color', s.color.join(','));
+      if (s.orden) q.set('orden', s.orden);
+      const qs = q.toString().replace(/%2C/g, ',');
+      history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+    }
+  }
+
+  form.addEventListener('change', () => apply());
+  form.addEventListener('submit', (e) => { e.preventDefault(); apply(); });
+  document.querySelectorAll('[data-clear]').forEach((b) => b.addEventListener('click', () => {
+    form.reset();
+    apply();
+    (form.querySelector('input[name="cat"]') as HTMLElement).focus();
+  }));
+  const setPanel = (open: boolean) => { toggle.setAttribute('aria-expanded', String(open)); panel.classList.toggle('open', open); };
+  toggle.addEventListener('click', () => setPanel(toggle.getAttribute('aria-expanded') !== 'true'));
+  document.querySelector('[data-done]')!.addEventListener('click', () => { setPanel(false); toggle.focus(); grid.scrollIntoView({ block: 'start' }); });
+  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('open')) { setPanel(false); toggle.focus(); } });
+  window.addEventListener('popstate', () => { fromURL(); apply(false); });
+  fromURL();
+  apply(false);
+</script>
+
+<style>
+  .shop { padding-block: clamp(1.75rem, 4vw, 3rem) clamp(4rem, 8vw, 6rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .filters { min-width: 0; }
+  .shop-head { display: grid; gap: .9rem; }
+  .shop-head a { text-decoration: none; }
+  .shop-head a:hover { text-decoration: underline; }
+  @media (min-width: 1000px) {
+    .shop { grid-template-columns: 240px minmax(0, 1fr); column-gap: 3rem; align-items: start; }
+    .filters { display: contents; }
+    .shop-head { grid-column: 1 / -1; grid-row: 1; }
+    .cats { grid-column: 2; grid-row: 2; }
+    .toolbar { grid-column: 2; grid-row: 3; }
+    .panel { grid-column: 1; grid-row: 2 / span 3; }
+    .results { grid-column: 2; grid-row: 4; }
+  }
+  html:not(.js) .filters { display: none; }
+
+  .cats { border: 0; margin: 0; padding: 0; display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .tab { position: relative; flex: none; }
+  .tab input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .tab span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 2px solid var(--ink); font: 800 .8rem/1 var(--font-display); font-stretch: 112%; text-transform: uppercase; letter-spacing: .02em; }
+  .tab input:checked + span { background: var(--ink); color: #fff; }
+  .tab input:hover:not(:checked) + span { background: var(--volt); }
+  .tab input:focus-visible + span, .chip input:focus-visible + span, .opt input:focus-visible + span, .sw input:focus-visible ~ span { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  .toolbar { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; border-bottom: 2px solid var(--ink); padding-bottom: .9rem; }
+  .filter-toggle { min-height: 46px; padding: 0 1rem; }
+  .count { margin-right: auto; color: var(--muted); }
+  .sort { display: inline-flex; align-items: center; gap: .5rem; }
+  .sort select { min-height: 46px; padding: 0 2.2rem 0 .8rem; border: 2px solid var(--ink); border-radius: 0; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230c0c0c' stroke-width='2'/%3E%3C/svg%3E") no-repeat right .8rem center; appearance: none; font-weight: 600; }
+  @media (max-width: 520px) { .sort .mono { display: none; } }
+
+  .panel { display: none; gap: 1.5rem; padding: 1.25rem 0; border-bottom: 2px solid var(--ink); }
+  .panel.open { display: grid; }
+  @media (min-width: 1000px) {
+    .filter-toggle { display: none; }
+    .panel { display: grid !important; align-content: start; padding: 0; border: 0; position: sticky; top: calc(var(--header-h) + 1.25rem); }
+    .panel-done { display: none; }
+  }
+  .group { border: 0; margin: 0; padding: 0 0 1.25rem; border-bottom: 1px solid var(--c-line); display: grid; gap: .25rem; }
+  .group legend { font: 800 .8rem/1 var(--font-display); font-stretch: 112%; text-transform: uppercase; letter-spacing: .03em; margin-bottom: .6rem; padding: 0; }
+  .opt { display: flex; align-items: center; gap: .6rem; min-height: 40px; cursor: pointer; font-size: .95rem; }
+  .opt input { width: 20px; height: 20px; accent-color: var(--ink); margin: 0; }
+  .opt--sale { margin-top: .3rem; font-weight: 700; }
+  .chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; }
+  .chip { position: relative; }
+  .chip input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+  .chip span { display: grid; place-items: center; min-height: 44px; border: 1.5px solid #0c0c0c55; font: 500 .8rem/1 var(--font-mono); }
+  .chip input:hover + span { border-color: var(--ink); }
+  .chip input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: .15rem .75rem; }
+  .sw { position: relative; display: flex; align-items: center; gap: .55rem; min-height: 40px; cursor: pointer; font-size: .9rem; }
+  .sw input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+  .sw i { flex: none; width: 22px; height: 22px; background: var(--sw); box-shadow: inset 0 0 0 1px #0003; }
+  .sw input:checked ~ i { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
+  .sw input:checked ~ span { font-weight: 700; }
+  .panel-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .panel-actions .btn { flex: 1; min-height: 48px; padding: 0 1rem; }
+
+  .results { min-width: 0; }
+  .results .pgrid { gap: 1.75rem .75rem; }
+  @media (min-width: 700px) { .results .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 1.25rem; } }
+  .pgrid li[hidden] { display: none; }
+  .empty { display: grid; gap: 1rem; justify-items: start; padding: 3rem 0; }
+</style>

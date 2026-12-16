@@ -1,0 +1,73 @@
+---
+import Shop from '../layouts/Shop.astro';
+import FAQ from '../components/FAQ.astro';
+import Icon from '../components/Icon.astro';
+import { site, waLink } from '../config/site';
+import { money } from '../lib/format';
+const { freeShippingFrom: free, shippingCost: ship, installments, returnsDays } = site.shop;
+const bloques = [
+  {
+    id: 'envios', title: 'Envíos y retiros', items: [
+      { q: '¿Cuánto cuesta el envío?', a: `Costo fijo de ${money(ship)} a todo el país. Comprando ${money(free)} o más, el envío es gratis.` },
+      { q: '¿Cuánto tarda en llegar?', a: 'Despachamos en 48 h hábiles. Por correo llega en 2 a 5 días hábiles según la localidad. En CABA y GBA, comprando antes de las 13 h, sale en moto el mismo día.' },
+      { q: '¿Puedo retirar en persona?', a: `Sí, sin cargo, en el showroom de ${site.contact.address}. Te avisamos por WhatsApp cuando está listo (24 h hábiles).` },
+    ],
+  },
+  {
+    id: 'cambios', title: 'Cambios y devoluciones', items: [
+      { q: '¿Cuánto tiempo tengo para cambiar?', a: `${returnsDays} días desde que recibís el pedido. El producto tiene que estar sin uso y con su caja.` },
+      { q: '¿Quién paga el envío del cambio?', a: 'El primer cambio lo pagamos nosotros: te mandamos una etiqueta de correo prepaga. También podés cambiarlo en el showroom.' },
+      { q: '¿Y si quiero devolverlo?', a: 'Tenés derecho de arrepentimiento por 10 días corridos (Ley 24.240). Te devolvemos el dinero por el mismo medio de pago.' },
+    ],
+  },
+  {
+    id: 'talles', title: 'Talles', items: [
+      { q: '¿Cómo sé mi talle?', a: 'Medí tu pie apoyado sobre una hoja, del talón a la punta del dedo más largo. Cada ficha tiene una guía de talles con la equivalencia en centímetros. La mayoría de nuestros modelos tienen horma normal.' },
+      { q: '¿Me ayudan a elegir?', a: 'Sí: mandanos por WhatsApp una foto de la plantilla de una zapatilla que te quede bien y te decimos qué talle pedir.' },
+    ],
+  },
+  {
+    id: 'pagos', title: 'Medios de pago', items: [
+      { q: '¿Hay cuotas sin interés?', a: `Sí, 3 y ${installments} cuotas sin interés con tarjetas de crédito bancarias.` },
+      { q: '¿Tienen descuento por transferencia?', a: '10% off sobre los productos pagando con transferencia bancaria.' },
+    ],
+  },
+];
+---
+<Shop title="Ayuda" description="Envíos, cambios, talles y medios de pago de Cordón: todo lo que necesitás saber antes de comprar.">
+  <div class="container help">
+    <header class="help-head">
+      <p class="eyebrow"><a href="/">Inicio</a> / Ayuda</p>
+      <h1 class="display h-lg">Ayuda</h1>
+      <p class="lead">Respuestas cortas a lo que más nos preguntan. Si no está acá, escribinos: contestamos por WhatsApp de lunes a sábado.</p>
+      <nav class="help-nav" aria-label="Temas de ayuda">
+        {bloques.map((b) => <a href={`#${b.id}`}>{b.title}</a>)}
+      </nav>
+    </header>
+    <div class="help-body">
+      {bloques.map((b) => (
+        <section id={b.id} aria-labelledby={`${b.id}-t`} class="help-sec">
+          <h2 id={`${b.id}-t`} class="display h-md">{b.title}</h2>
+          <FAQ items={b.items} schema={false} />
+        </section>
+      ))}
+      <aside class="help-cta on-dark">
+        <p class="display h-md">¿Seguís con dudas?</p>
+        <a class="btn btn--volt" href={waLink()} target="_blank" rel="noopener"><Icon name="whatsapp" size={20} /> Escribinos</a>
+      </aside>
+    </div>
+  </div>
+</Shop>
+<style>
+  .help { padding-block: clamp(1.75rem, 4vw, 3rem) clamp(4rem, 8vw, 6rem); display: grid; gap: 2.5rem; }
+  @media (min-width: 1000px) { .help { grid-template-columns: 1fr 1.6fr; gap: 4rem; } .help-head { position: sticky; top: calc(var(--header-h) + 2rem); align-self: start; } }
+  .help-head { display: grid; gap: 1rem; align-content: start; }
+  .help-head a { text-decoration: none; }
+  .lead { color: var(--muted); max-width: 44ch; }
+  .help-nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .help-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border: 2px solid var(--ink); font: 800 .75rem/1 var(--font-display); font-stretch: 112%; text-transform: uppercase; }
+  .help-nav a:hover { background: var(--volt); }
+  .help-body { display: grid; gap: 3rem; }
+  .help-sec h2 { padding-bottom: .5rem; border-bottom: 2px solid var(--ink); }
+  .help-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.75rem; }
+</style>

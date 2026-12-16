@@ -1,0 +1,73 @@
+---
+import { site } from '../config/site';
+import DemoBanner from '../components/DemoBanner.astro';
+import '../styles/base.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string; // URL absoluta para Open Graph
+  noindex?: boolean;
+  schema?: Record<string, unknown>;
+}
+const { title, description = site.description, image, noindex = false, schema } = Astro.props;
+const fullTitle = title ? `${title} | ${site.name}` : `${site.name} — ${site.tagline}`;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url).href;
+const ogImage = image ? new URL(image, Astro.site ?? site.url).href : undefined;
+const robots = noindex || site.demo ? 'noindex, nofollow' : 'index, follow';
+const ld = schema ?? {
+  '@context': 'https://schema.org',
+  '@type': site.schemaType,
+  name: site.name,
+  description: site.description,
+  url: site.url,
+  telephone: site.contact.phone || undefined,
+  email: site.contact.email || undefined,
+  address: site.contact.address || undefined,
+  image: ogImage,
+};
+---
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={site.locale} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={site.fonts.href} />
+    <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+    {site.demo && <DemoBanner />}
+    <slot name="header" />
+    <main id="main"><slot /></main>
+    <slot name="footer" />
+    <script>
+      // Revelado al hacer scroll. Respeta prefers-reduced-motion (ver base.css).
+      const els = document.querySelectorAll('[data-reveal]');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }),
+          { rootMargin: '0px 0px -10% 0px' }
+        );
+        els.forEach((el) => io.observe(el));
+      } else els.forEach((el) => el.classList.add('is-in'));
+    </script>
+  </body>
+</html>

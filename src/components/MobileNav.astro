@@ -1,0 +1,51 @@
+---
+/** Navegación responsive accesible. Recibe links y un CTA. El estilo visual lo define cada sitio vía clases/variables. */
+interface Props { links: { href: string; label: string }[]; cta?: { href: string; label: string }; brand: string; logo?: string }
+const { links, cta, brand } = Astro.props;
+---
+<header class="nav" data-nav>
+  <div class="container nav-in">
+    <a class="brand" href="/"><slot name="logo">{brand}</slot></a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="nav-menu"><span class="sr-only">Menú</span><i></i><i></i></button>
+    <nav id="nav-menu" aria-label="Principal">
+      <ul>{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+      {cta && <a class="btn nav-cta" href={cta.href}>{cta.label}</a>}
+    </nav>
+  </div>
+</header>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-nav]').forEach((h) => {
+    const b = h.querySelector<HTMLButtonElement>('.burger')!;
+    const toggle = (open?: boolean) => { const o = open ?? b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(o)); h.classList.toggle('open', o); document.body.style.overflow = o ? 'hidden' : ''; };
+    b.addEventListener('click', () => toggle());
+    h.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', () => toggle(false)));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+    const onScroll = () => h.classList.toggle('scrolled', window.scrollY > 12);
+    onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+  });
+</script>
+<style>
+  .nav { position: sticky; top: 0; z-index: 80; transition: background .3s, box-shadow .3s; background: var(--nav-bg, transparent); }
+  /* El fondo con blur va en un pseudo-elemento: backdrop-filter en el header crearía un containing block y cortaría el menú fijo móvil */
+  .nav::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .3s; background: var(--nav-bg-scrolled, rgb(255 255 255 / .92)); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--c-line, #0001); }
+  .nav.scrolled::before { opacity: 1; }
+  .nav { isolation: isolate; }
+  .nav-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 72px; }
+  .brand { text-decoration: none; font-weight: 700; display: flex; align-items: center; gap: .5rem; }
+  nav { display: flex; align-items: center; gap: 2rem; }
+  nav ul { display: flex; gap: 1.75rem; list-style: none; margin: 0; padding: 0; }
+  nav ul a { text-decoration: none; font-size: .95rem; opacity: .85; }
+  nav ul a:hover { opacity: 1; }
+  .burger { display: none; background: none; border: 0; width: 44px; height: 44px; position: relative; }
+  .burger i { position: absolute; left: 10px; right: 10px; height: 2px; background: currentColor; transition: transform .25s; }
+  .burger i:first-of-type { top: 17px; } .burger i:last-of-type { top: 25px; }
+  .open .burger i:first-of-type { transform: translateY(4px) rotate(45deg); }
+  .open .burger i:last-of-type { transform: translateY(-4px) rotate(-45deg); }
+  @media (max-width: 860px) {
+    .burger { display: block; z-index: 2; }
+    nav { position: fixed; inset: 0; flex-direction: column; justify-content: center; background: var(--menu-bg, #fff); color: var(--menu-fg, inherit); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+    .open nav { opacity: 1; visibility: visible; }
+    nav ul { flex-direction: column; text-align: center; gap: 1.5rem; }
+    nav ul a { font-size: 1.5rem; }
+  }
+</style>

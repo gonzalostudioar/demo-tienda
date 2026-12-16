@@ -1,0 +1,59 @@
+---
+/** Tarjeta de producto: un solo enlace, segunda foto al pasar el mouse, badges, precio, cuotas y colores. */
+import type { Producto } from '../data/productos';
+import { categorias, discount } from '../data/productos';
+import { unsplash } from '../lib/img';
+import { money, cuota } from '../lib/format';
+import { site } from '../config/site';
+interface Props { p: Producto; eager?: boolean; headingLevel?: 'h2' | 'h3' }
+const { p, eager = false, headingLevel = 'h3' } = Astro.props;
+const H = headingLevel;
+const sizes = '(min-width: 1320px) 300px, (min-width: 900px) 23vw, (min-width: 600px) 45vw, 62vw';
+const widths = [320, 480, 640, 900];
+const a = unsplash(p.photos[0].id, { w: 640, ratio: 4 / 5, fp: p.photos[0].fp, widths });
+const b = p.photos[1] ? unsplash(p.photos[1].id, { w: 640, ratio: 4 / 5, fp: p.photos[1].fp, widths }) : null;
+const off = discount(p);
+---
+<article class="pcard">
+  <a href={`/producto/${p.slug}`} class="pcard-link">
+    <div class="pcard-media">
+      <img src={a.src} srcset={a.srcset} sizes={sizes} width="640" height="800" alt={p.photos[0].alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      {b && <img class="alt" src={b.src} srcset={b.srcset} sizes={sizes} width="640" height="800" alt="" loading="lazy" decoding="async" />}
+      <div class="badges">
+        {!p.inStock && <span class="badge badge--out">Agotado</span>}
+        {p.tags.includes('nuevo') && p.inStock && <span class="badge">Nuevo</span>}
+        {off > 0 && <span class="badge badge--sale">-{off}%</span>}
+        {p.tags.includes('mas-vendido') && <span class="badge badge--hot">Top ventas</span>}
+      </div>
+    </div>
+    <div class="pcard-body">
+      <p class="pcard-cat mono">{categorias[p.category].short}</p>
+      <H class="pcard-name">{p.name}</H>
+      <p class="price"><span>{money(p.price)}</span>{p.compareAt && <s><span class="sr-only">Antes </span>{money(p.compareAt)}</s>}</p>
+      <p class="pcard-cuotas">{site.shop.installments} × {cuota(p.price, site.shop.installments)} sin interés</p>
+      {p.colors.length > 1 && (
+        <p class="pcard-colors"><span class="sr-only">Colores: {p.colors.map((c) => c.name).join(', ')}</span>{p.colors.map((c) => <i style={`--sw:${c.hex}`} aria-hidden="true"></i>)}</p>
+      )}
+    </div>
+  </a>
+</article>
+<style>
+  .pcard { position: relative; height: 100%; }
+  .pcard-link { display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit; }
+  .pcard-media { position: relative; aspect-ratio: 4 / 5; background: var(--fog); overflow: hidden; }
+  .pcard-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+  .pcard-media .alt { opacity: 0; }
+  @media (hover: hover) {
+    .pcard-link:hover .pcard-media .alt { opacity: 1; }
+    .pcard-link:hover .pcard-media img { transform: scale(1.03); }
+  }
+  .badges { position: absolute; top: .6rem; left: .6rem; right: .6rem; }
+  .pcard-body { display: grid; gap: .3rem; padding-top: .85rem; }
+  .pcard-cat { color: var(--muted); font-size: .6875rem; }
+  .pcard-name { font: 800 1rem/1.15 var(--font-display); font-stretch: 112%; text-transform: uppercase; letter-spacing: 0; }
+  .pcard-link:hover .pcard-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .pcard-cuotas { font: 500 .72rem/1.3 var(--font-mono); color: var(--muted); }
+  .pcard-colors { display: flex; gap: .35rem; padding-top: .2rem; }
+  .pcard-colors i { width: 14px; height: 14px; background: var(--sw); box-shadow: inset 0 0 0 1px #0003; }
+  @media (max-width: 599px) { .pcard-name { font-size: .875rem; } .price { font-size: .95rem; } }
+</style>

@@ -1,0 +1,20 @@
+---
+/** Testimonios. En demos deben ser claramente ficticios (la franja de demo lo aclara). */
+interface Props { items: { quote: string; name: string; role?: string }[] }
+const { items } = Astro.props;
+---
+<div class="testi">
+  {items.map((t) => (
+    <figure data-reveal>
+      <blockquote><p>“{t.quote}”</p></blockquote>
+      <figcaption><strong>{t.name}</strong>{t.role && <span>{t.role}</span>}</figcaption>
+    </figure>
+  ))}
+</div>
+<style>
+  .testi { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
+  figure { margin: 0; padding: 1.75rem; border-radius: var(--radius, 12px); background: var(--c-card, #fff); border: 1px solid var(--c-line, #0001); display: grid; gap: 1.25rem; align-content: space-between; }
+  blockquote { margin: 0; font-size: 1.05rem; line-height: 1.6; }
+  figcaption { display: grid; font-size: .9rem; }
+  figcaption span { color: var(--c-muted, #666); }
+</style>

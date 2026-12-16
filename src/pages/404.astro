@@ -1,0 +1,15 @@
+---
+import Shop from '../layouts/Shop.astro';
+---
+<Shop title="Página no encontrada" noindex>
+  <section class="section container nf">
+    <p class="eyebrow">Error 404</p>
+    <h1 class="display h-xl">Te fuiste<br />del cordón.</h1>
+    <p class="muted">Esta página no existe o cambió de dirección. Volvé a la vereda:</p>
+    <div class="nf-ctas"><a class="btn" href="/tienda">Ir a la tienda</a><a class="btn btn--ghost" href="/">Inicio</a></div>
+  </section>
+</Shop>
+<style>
+  .nf { display: grid; gap: 1.25rem; justify-items: start; }
+  .nf-ctas { display: flex; flex-wrap: wrap; gap: .75rem; }
+</style>

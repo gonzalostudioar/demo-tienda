@@ -1,0 +1,74 @@
+---
+import Icon from './Icon.astro';
+import { site, waLink } from '../config/site';
+import { money } from '../lib/format';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer on-dark">
+  <div class="container">
+    <div class="ft-grid">
+      <div class="ft-about">
+        <p class="eyebrow">Hecho en Buenos Aires</p>
+        <p class="ft-lead">Diseñamos en Villa Crespo y cosemos en un taller de La Paternal. Series cortas, suela cosida y cambios sin vueltas.</p>
+        <a class="btn btn--volt" href={waLink()} target="_blank" rel="noopener"><Icon name="whatsapp" size={20} /> Escribinos por WhatsApp</a>
+      </div>
+      <nav class="ft-col" aria-label="Tienda">
+        <h2 class="mono">Tienda</h2>
+        <ul>
+          <li><a href="/tienda?orden=nuevos">Novedades</a></li>
+          <li><a href="/tienda?cat=urbanas">Calzado urbano</a></li>
+          <li><a href="/tienda?cat=botitas">Botitas</a></li>
+          <li><a href="/tienda?cat=indumentaria">Indumentaria</a></li>
+          <li><a href="/tienda?cat=accesorios">Accesorios</a></li>
+          <li><a href="/tienda?ofertas=1">Ofertas</a></li>
+        </ul>
+      </nav>
+      <nav class="ft-col" aria-label="Ayuda">
+        <h2 class="mono">Ayuda</h2>
+        <ul>
+          <li><a href="/ayuda#envios">Envíos y retiros</a></li>
+          <li><a href="/ayuda#cambios">Cambios y devoluciones</a></li>
+          <li><a href="/ayuda#talles">Guía de talles</a></li>
+          <li><a href="/ayuda#pagos">Medios de pago</a></li>
+          <li><a href="/carrito">Mi carrito</a></li>
+        </ul>
+      </nav>
+      <div class="ft-col">
+        <h2 class="mono">Showroom</h2>
+        <address>
+          {site.contact.address}<br />
+          {site.contact.hours}<br />
+          <a href={`mailto:${site.contact.email}`}>{site.contact.email}</a><br />
+          <a href={`tel:${site.contact.phone.replace(/\s|-/g, '')}`}>{site.contact.phone}</a>
+        </address>
+      </div>
+    </div>
+    <ul class="ft-pay mono" aria-label="Condiciones de compra">
+      <li>Envío gratis desde {money(site.shop.freeShippingFrom)}</li>
+      <li>{site.shop.installments} cuotas sin interés</li>
+      <li>Transferencia · Débito · Crédito</li>
+      <li>Cambios en {site.shop.returnsDays} días</li>
+    </ul>
+    <p class="ft-word display" aria-hidden="true">Cordón</p>
+    <div class="ft-legal">
+      <p>© {year} Cordón — marca ficticia creada para un portfolio. Precios en pesos argentinos, IVA incluido.</p>
+      <p>Proyecto conceptual de portfolio: negocio ficticio, no es un cliente real. Fotos: Unsplash.</p>
+    </div>
+  </div>
+</footer>
+<style>
+  .site-footer { padding-top: clamp(3.5rem, 7vw, 5.5rem); overflow: hidden; }
+  .ft-grid { display: grid; gap: 2.5rem; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .ft-grid { grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 2rem; } }
+  .ft-about { display: grid; gap: 1.25rem; justify-items: start; }
+  .ft-lead { font-size: 1.15rem; line-height: 1.45; max-width: 34ch; }
+  .ft-col h2 { color: #b5b5b5; margin-bottom: .9rem; font-size: .75rem; }
+  .ft-col ul { list-style: none; margin: 0; padding: 0; display: grid; }
+  .ft-col a { display: inline-block; padding: .4rem 0; text-decoration: none; }
+  .ft-col a:hover { color: var(--volt); text-decoration: underline; }
+  address { font-style: normal; line-height: 1.9; }
+  .ft-pay { list-style: none; margin: 3rem 0 0; padding: 1rem 0; display: flex; flex-wrap: wrap; gap: .5rem 2rem; border-block: 1px solid #ffffff26; color: #d9d9d9; }
+  .ft-word { font-size: calc(min(100vw - 2.5rem, 1320px) / 5.7); line-height: .78; letter-spacing: -.04em; color: var(--volt); margin: 2.5rem 0 0; white-space: nowrap; }
+  .ft-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding: 1.5rem 0 2rem; font-size: .8rem; color: #b5b5b5; }
+  @media (min-width: 1024px) { .ft-word { font-size: calc(min(100vw - 5rem, 1320px) / 5.7); } }
+</style>

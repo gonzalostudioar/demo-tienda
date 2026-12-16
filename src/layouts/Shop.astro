@@ -1,0 +1,22 @@
+---
+/** Envoltorio de la tienda: marquesina + cabecera, carrito lateral, región aria-live global y pie. */
+import Base from './Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import CartDrawer from '../components/CartDrawer.astro';
+import WhatsAppButton from '../components/WhatsAppButton.astro';
+import '../styles/theme.css';
+interface Props { title?: string; description?: string; image?: string; noindex?: boolean; whatsapp?: boolean; waMessage?: string }
+const { whatsapp = true, waMessage, ...rest } = Astro.props;
+---
+<Base {...rest}>
+  <slot name="head" slot="head" />
+  <SiteHeader slot="header" />
+  <slot />
+  <Fragment slot="footer">
+    <SiteFooter />
+    <CartDrawer />
+    <div id="live-region" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    {whatsapp && <WhatsAppButton message={waMessage} label="Consultanos por WhatsApp" />}
+  </Fragment>
+</Base>

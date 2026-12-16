@@ -1,0 +1,43 @@
+---
+/** Galería en grilla con lightbox nativo (<dialog>). Imágenes de Unsplash por id. */
+import { unsplash } from '../lib/img';
+interface Props { images: { id: string; alt: string }[]; ratio?: number; cols?: number }
+const { images, ratio = 4 / 3, cols = 3 } = Astro.props;
+---
+<div class="gal" style={`--cols:${cols}`}>
+  {images.map((im, i) => {
+    const t = unsplash(im.id, { w: 720, ratio });
+    const big = unsplash(im.id, { w: 1600 });
+    return (
+      <button class="gal-item" type="button" data-full={big.src} data-alt={im.alt} aria-label={`Ampliar: ${im.alt}`}>
+        <img src={t.src} srcset={t.srcset} sizes={`(max-width: 640px) 100vw, ${Math.round(100 / cols)}vw`} width={t.width} height={t.height} alt={im.alt} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />
+      </button>
+    );
+  })}
+</div>
+<dialog class="lightbox" aria-label="Imagen ampliada">
+  <button class="lb-close" type="button" aria-label="Cerrar">×</button>
+  <img alt="" />
+</dialog>
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('dialog.lightbox');
+  if (dlg) {
+    const img = dlg.querySelector('img')!;
+    document.querySelectorAll<HTMLButtonElement>('.gal-item').forEach((b) => b.addEventListener('click', () => {
+      img.src = b.dataset.full!; img.alt = b.dataset.alt!; dlg.showModal();
+    }));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg || (e.target as HTMLElement).classList.contains('lb-close')) dlg.close(); });
+  }
+</script>
+<style>
+  .gal { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: var(--gap, .75rem); }
+  @media (max-width: 800px) { .gal { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .gal { grid-template-columns: 1fr; } }
+  .gal-item { padding: 0; border: 0; background: none; overflow: hidden; border-radius: var(--radius, 10px); }
+  .gal-item img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .gal-item:hover img { transform: scale(1.04); }
+  .lightbox { padding: 0; border: 0; background: transparent; max-width: min(92vw, 1400px); max-height: 92vh; }
+  .lightbox::backdrop { background: rgb(0 0 0 / .85); }
+  .lightbox img { max-height: 92vh; width: auto; margin: auto; border-radius: 6px; }
+  .lb-close { position: fixed; top: 1rem; right: 1.25rem; font-size: 2.25rem; line-height: 1; color: #fff; background: none; border: 0; }
+</style>
